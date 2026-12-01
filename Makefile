@@ -1,24 +1,23 @@
-#Variables para facilitar cambios
 CC = gcc
-CFLAGS = -Wall -g
+CFLAGS = -Wall -Werror -g
+SRC = $(wildcard *.c)
+OBJ = $(SRC:%.c=%.o)
 LIB = -lpthread
-OBJ = main.o sys_red.o aux_fun.o
+TARGET = main
 
-programa: main
+all: $(TARGET)
 
-sys_red.o: sys_red.h sys_red.c
-	$(CC) -c sys_red.c $(CFLAGS)
+$(TARGET): $(OBJ)
+	@echo "-- Compilation of object files --"
+	@echo "]=> Obtaining the executable file..."
+	$(CC) $(CFLAGS) $(OBJ) -o $(TARGET)
+	@echo "]=> Compiled under name: main"
 
-aux_fun.o: aux_fun.h aux_fun.c
-	$(CC) -c aux_fun.c $(CFLAGS)
+%.o : %.c
+	$(CC) $(CFLAGS) $(LIB) -c $< -o $@
 
-main.o: main.c sys_red.h aux_fun.h
-	$(CC) -c main.c $(CFLAGS)
-
-main: $(OBJ)
-	$(CC) $(OBJ) -o main $(LIB) 
-
-#Objetivo PHONY (acción) para limpiar archivos temporales
 clean:
-	rm main
-	rm -f *.o programa
+	@echo "Cleaning up build..."
+	rm -rf $(OBJ) $(TARGET)
+
+.PHONY: all clean
