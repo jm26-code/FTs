@@ -6,9 +6,8 @@ Su funcionamiento es bastante básico. Veamos...
 Use: ./fts -S, para correr el servidor.
 
 Para el cliente se debe usar:
-Comando: ./fts -C -u IP-servidor <filename> <ruta-destino>
-Ó
-Comando: ./fts -C -d IP-servidor <filename> <ruta-destino>
+Comando: ./fts -C -u IP-servidor <filename> <ruta-destino> ó
+Comando: ./fts -C -d IP-servidor <filename> <ruta-destino>.
 
 Lo anterior corresponde a:
 ./fts, nombre del ejecutable.
