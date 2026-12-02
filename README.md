@@ -2,7 +2,9 @@
 FTs: FIle Transfer Server.
 Programa de taransferencia de archivos escrito en lenguaje 'C' para Linuux. 
 Su funcionamiento es bastante básico. Veamos...
+
 Use: ./fts -S, para correr el servidor.
+
 Para el cliente se debe usar:
 Comando: ./fts -C -u IP-servidor <filename> <ruta-destino>
 Ó
