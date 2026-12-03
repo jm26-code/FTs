@@ -28,11 +28,14 @@ char* full_path(FileHeader* header);
 int server_recv(int sockfd, FileHeader* header){
 
 	int recv_status = 0;
+	
 	//Recibir el archivo
 	char* buffer = NULL;
     int buffer_recepcion = BUF_SIZE;
 	 setsockopt(sockfd, SOL_SOCKET, SO_RCVBUF, &buffer_recepcion, sizeof(buffer_recepcion));
- 
+
+	int file_fd = -1;
+	
 	//Configurar archivo
 	char* path_name = full_path(header);
 	if(path_name == NULL) {
@@ -40,7 +43,7 @@ int server_recv(int sockfd, FileHeader* header){
 		goto cleanup;
 	}
 
-    int file_fd = open(path_name, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    file_fd = open(path_name, O_WRONLY | O_CREAT | O_TRUNC, 0664);
 
 	if(file_fd == -1){		
 		recv_status = OPEN_REMOTE_FILE_WRITE_ERROR;   
@@ -196,6 +199,8 @@ int download(int sockfd, FileHeader* header){
 		return down_status;
 	}
 
+	int file_fd = -1;
+	
 	//Configuracion del archivo
 	char* path_name = full_path(Header);
 	if(path_name == NULL) {
@@ -203,7 +208,7 @@ int download(int sockfd, FileHeader* header){
 		goto cleanup;
 	}
         
-	int file_fd = open(path_name, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+	file_fd = open(path_name, O_WRONLY | O_CREAT | O_TRUNC, 0664);
 
 	if(file_fd == -1){
 		down_status = OPEN_FILE_WRITE_ERROR;
