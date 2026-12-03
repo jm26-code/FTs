@@ -12,7 +12,7 @@
 #include <string.h>
 
 int status;
-
+int returned;
 int client(int arg_num, char** args){
 
 	/* Condicion de inicio */    
