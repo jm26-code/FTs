@@ -10,11 +10,11 @@ all: $(TARGET)
 $(TARGET): $(OBJ)
 	@echo "-- Compilation of object files --"
 	@echo "]=> Obtaining the executable file..."
-	$(CC) $(CFLAGS) $(OBJ) -o $(TARGET)
+	$(CC) $(CFLAGS) $(OBJ) -o $(TARGET) $(LIB)
 	@echo "]=> Compiled under name: fts"
 
 %.o : %.c
-	$(CC) $(CFLAGS) $(LIB) -c $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
 	@echo "Cleaning up build..."
