@@ -73,7 +73,7 @@ int client(int arg_num, char** args){
 	}
 
 	cleanup:
-        int returned = status;
+        returned = status;
 	    if(recv(sockfd, &(status), sizeof(int32_t), 0) <= 0){
 			shutdown(sockfd, SHUT_RD);
 		}
