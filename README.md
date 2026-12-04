@@ -19,8 +19,6 @@ El proyecto está diseñado bajo una arquitectura modular con manejo propio de c
 
 ## Arquitectura del Proyecto
 
-El código fuente está organizado de forma modular para separar la lógica de red, el flujo de transferencia y el control de fallos:
-
 ```text
 fts/
 ├── main.c           # Orquestador principal y gestión de modos (-S / -C)
