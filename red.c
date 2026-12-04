@@ -14,14 +14,13 @@
 #include <signal.h>
 #include <string.h>
 
-//-------------------------------------------------------------------------------------
-//-- SOCKETS SERVIDOR --
-//-------------------------------------------------------------------------------------
 static int optval;
 static int status;
 static int get_addr;
 
+//-------------------------------------------------------------------------------------
 //-- SOCKETS SERVIDOR --
+//-------------------------------------------------------------------------------------
 int sockServer(void){
 	
 	/*-- Configurando la estructura --*/
@@ -96,7 +95,6 @@ int sockClient(char* server_ip){
     }
     
     cleanup:  
-        printf("STATUS RED %d\n", status);
         if(get_addr == SUCCESS) freeaddrinfo(res);
         if(status == CONNECT_ERROR) close(sockfd);
 
