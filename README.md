@@ -1,16 +1,34 @@
+
 # FTS: File Transfer Server
+
+![Lenguaje](https://shields.io)
+![Plataforma](https://shields.io)
+![Concurrencia](https://shields.io)
 
 Servidor concurrente multihilo para transferencia de archivos, escrito en lenguaje **C** para entornos **Linux**.
 
-El proyecto está diseñado bajo una arquitectura modular con manejo propio de códigos de error y optimizaciones a nivel de sistema operativo para agilizar el envío y recepción de datos en redes locales.
+El proyecto está diseñado bajo una arquitectura modular con manejo propio de códigos de error y optimizaciones a nivel de sistema operativo para maximizar el rendimiento en redes locales.
 
 ## Características Técnicas
 
 * **Concurrencia:** Implementación mediante hilos POSIX (`pthread`) ejecutados de forma desacoplada (`pthread_detach`).
-* **Optimización de red:** Uso de llamadas al sistema `sendfile`, `read` y `write` combinadas con configuraciones de sockets (`SO_SNDBUF`, `TCP_CORK` para envío y `SO_RCVBUF` para recepción).
+* **Optimización de red:** Uso de `sendfile` (*zero-copy*), `read` y `write` combinados con opciones de socket (`TCP_CORK`, `SO_SNDBUF` y `SO_RCVBUF`).
 * **Gestión de memoria:** Paginación personalizada configurada en bloques de **8 MB**.
-* **Puerto fijo:** Configurado internamente para operar exclusivamente en el puerto **6000**.
-* **Arquitectura:** Diseño modular con un sistema de códigos de error propio.
+* **Estabilidad:** Manejo controlado de señales del sistema para evitar cierres abruptos y asegurar la liberación de recursos.
+* **Arquitectura modular:** Separación clara de responsabilidades y sistema propio de códigos de error.
+
+## Arquitectura del Proyecto
+
+El código fuente está organizado de forma modular para separar la lógica de red, el flujo de transferencia y el control de fallos:
+
+```text
+fts/
+├── main.c           # Orquestador principal y gestión de modos (-S / -C)
+├── red.c / .h       # Inicialización de sockets, buffers (SO_SNDBUF/RCVBUF) y TCP_CORK
+├── transfer.c / .h  # Lógica de envío/recepción (sendfile, read/write) y paginación (8 MB)
+├── error.c / .h     # Sistema propio de manejo y reporte de códigos de error
+└── Makefile         # Automatización de compilación y enlazado (-lpthread)
+```
 
 ## Compilación
 
@@ -69,6 +87,11 @@ Descargar un archivo desde el servidor:
 * **Red:** Asegúrate de que el puerto **6000/TCP** no esté bloqueado por el firewall local (como `ufw` o `iptables`).
 * **Seguridad:** Este software no cuenta con cifrado de datos ni mecanismos avanzados de autenticación. No se recomienda su exposición directa a internet.
 
-## Estado del Proyecto
+## Estado y Hoja de Ruta
 
-Este proyecto se encuentra en fase de pruebas y desarrollo continuo. Próximamente se documentarán e implementarán nuevas mejoras y detalles técnicos.
+Versión funcional estable en redes locales. Próximas mejoras planificadas:
+* Configuración dinámica de puerto y número máximo de hilos mediante argumentos.
+* Implementación de cifrado en tránsito (TLS/OpenSSL).
+* Soporte para transferencia recursiva de directorios.
+
+
