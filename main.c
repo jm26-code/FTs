@@ -16,7 +16,6 @@ int main(int argc, char** argv){
 
 	if(strcmp(argv[1], "-S") == 0){
 		status = server();
-		printf("Massage: %s\n", errMessage(status));
 		return status;
 	}
 
