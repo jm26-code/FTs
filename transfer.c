@@ -30,6 +30,7 @@ char* full_path(FileHeader* header);
 int server_recv(int sockfd, FileHeader* header){
 
 	int recv_status = 0;
+	
 	//Recibir el archivo
 	char* buffer = NULL;
     int buffer_recepcion = BUF_SIZE;
