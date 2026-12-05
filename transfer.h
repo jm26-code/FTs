@@ -26,7 +26,7 @@ typedef struct __attribute__((packed)) {
 	int32_t transfer_status;
 } FileHeader;
 
-void send_struct(int socket, FileHeader* header);
+int send_struct(int socket, FileHeader* header);
 FileHeader* recv_struct(int socket);
 
 /* Funciones del SERVIDOR */

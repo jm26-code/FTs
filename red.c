@@ -96,7 +96,6 @@ int sockClient(char* server_ip){
     }
     
     cleanup:  
-        printf("STATUS RED %d\n", status);
         if(get_addr == SUCCESS) freeaddrinfo(res);
         if(status == CONNECT_ERROR) close(sockfd);
 
