@@ -17,6 +17,8 @@
 #include <pthread.h>
 #include <signal.h>
 
+#define MAX_STR_LEN 4096 // Límite estándar de ruta en Linux (PATH_MAX)
+
 static int optval;
 ssize_t hr_status; //Transferencia del header
 char* full_path(FileHeader* header);
@@ -33,7 +35,7 @@ int server_recv(int sockfd, FileHeader* header){
 	char* buffer = NULL;
     int buffer_recepcion = BUF_SIZE;
 	 setsockopt(sockfd, SOL_SOCKET, SO_RCVBUF, &buffer_recepcion, sizeof(buffer_recepcion));
-
+ 
 	int file_fd = -1;
 	
 	//Configurar archivo
@@ -122,7 +124,10 @@ int server_send(int sockfd, FileHeader* header){
 	setsockopt(sockfd, IPPROTO_TCP, TCP_CORK, &optval, sizeof(optval));
 
 	//Confirmar enviando nombre y tamaño del archivo
-	send_struct(sockfd, header);
+	send_status = send_struct(sockfd, header);
+	if(send_status < 0){
+		return HEADER_NOT_SENT;
+	}
 
 	off_t offset = 0;
 	size_t bytes_restantes = header->filesize;
@@ -179,7 +184,10 @@ int download(int sockfd, FileHeader* header){
 
 	char* buffer = NULL;
 	//Solicitud de archivo
-	send_struct(sockfd, header); 
+	down_status = send_struct(sockfd, header); 
+	if(down_status < 0){
+		return HEADER_NOT_SENT;
+	}
 
 	int buffer_recepcion = BUF_SIZE;
 	setsockopt(sockfd, SOL_SOCKET, SO_RCVBUF, &buffer_recepcion, sizeof(buffer_recepcion));
@@ -200,7 +208,7 @@ int download(int sockfd, FileHeader* header){
 	}
 
 	int file_fd = -1;
-	
+
 	//Configuracion del archivo
 	char* path_name = full_path(Header);
 	if(path_name == NULL) {
@@ -306,7 +314,10 @@ int upload(int sockfd, FileHeader* header){
 	setsockopt(sockfd, IPPROTO_TCP, TCP_CORK, &optval, sizeof(optval));
 
 	//Enviar nombre y tamaño del archivo
-	send_struct(sockfd, header);
+	up_status = send_struct(sockfd, header);
+	if(up_status < 0){
+		return HEADER_NOT_SENT;
+	}
 	
 	off_t offset = 0;
 	size_t bytes_restantes = header->filesize;
@@ -385,98 +396,149 @@ char* full_path(FileHeader *header){
 }
 
 //-- EVIAR LA ESTRUCTURA --
-void send_struct(int socket, FileHeader* header){
+// Helper para garantizar que TCP envíe TODOS los bytes
+static int send_all(int socket, const void *buf, size_t len) {
+    const char *ptr = (const char *)buf;
+    size_t total_sent = 0;
 
-	//Calculando tamaño de texto...
-    size_t text_len_name = strlen(header->filename) + 1;
+    while (total_sent < len) {
+        ssize_t sent = send(socket, ptr + total_sent, len - total_sent, 0);
+        if (sent <= 0) return -1; // Error o conexión cerrada
+        total_sent += (size_t)sent;
+    }
+    return 0;
+}
+
+int send_struct(int socket, FileHeader *header) {
+    if (header == NULL || header->filename == NULL) return -1;
+
+    uint32_t text_len_name = (uint32_t)(strlen(header->filename) + 1);
     header->file_len = text_len_name;
 
-	size_t text_len_path = 0;
-	size_t p_byte = 0; //Tmaño condicional para el tipo de dato 'header->path_len'
-	if(header->directory.set) {
-		p_byte = sizeof(header->path_len);
-		text_len_path = strlen(header->destination_path) + 1;
-		header->path_len = text_len_path;
-	}
+    uint8_t has_dir = (header->directory.set && header->destination_path != NULL) ? 1 : 0;
+    uint32_t text_len_path = has_dir ? (uint32_t)(strlen(header->destination_path) + 1) : 0;
+    header->path_len = text_len_path;
 
-    //Tamaño total
-    int full_size = sizeof(int32_t) + sizeof(int) + sizeof(unsigned) + sizeof(uint64_t) + sizeof(size_t) + p_byte +  text_len_name + text_len_path;
+    // Tamaño fijo para la cabecera base + cadenas variables
+    size_t full_size = sizeof(int32_t)   // transfer_status
+                     + sizeof(int32_t)   // operation
+                     + sizeof(uint8_t)   // directory.set
+                     + sizeof(uint64_t)  // filesize
+                     + sizeof(uint32_t)  // file_len
+                     + text_len_name
+                     + (has_dir ? (sizeof(uint32_t) + text_len_path) : 0);
 
-    //Buffer temporal
-    char* buffer = (char*)malloc(full_size);
-	if(buffer == NULL) return;
+    char *buffer = malloc(full_size);
+    if (buffer == NULL) return -1;
 
-    char* position = buffer;
+    char *pos = buffer;
 
-    //Copiando la estructura...
-	memcpy(position, &(header->transfer_status), sizeof(int32_t));
-	position += sizeof(int32_t);
+    int32_t op = (int32_t)header->operation;
 
-    memcpy(position, &(header->operation), sizeof(int));
-    position += sizeof(int);
+    memcpy(pos, &header->transfer_status, sizeof(int32_t)); pos += sizeof(int32_t);
+    memcpy(pos, &op, sizeof(int32_t));                      pos += sizeof(int32_t);
+    memcpy(pos, &has_dir, sizeof(uint8_t));                 pos += sizeof(uint8_t);
+    memcpy(pos, &header->filesize, sizeof(uint64_t));       pos += sizeof(uint64_t);
+    memcpy(pos, &text_len_name, sizeof(uint32_t));          pos += sizeof(uint32_t);
+    memcpy(pos, header->filename, text_len_name);           pos += text_len_name;
 
-	memcpy(position, &(header->directory), sizeof(unsigned));
-	position += sizeof(unsigned);
+    if (has_dir) {
+        memcpy(pos, &text_len_path, sizeof(uint32_t));      pos += sizeof(uint32_t);
+        memcpy(pos, header->destination_path, text_len_path);
+    }
 
-	memcpy(position, &(header->filesize), sizeof(uint64_t));
-	position += sizeof(uint64_t);
-    
-    //Obtenemos los tamaños
-    memcpy(position, &(header->file_len), sizeof(size_t));
-    position += sizeof(size_t);
-
-    //Guardamos el texto
-    memcpy(position, header->filename, text_len_name);
-
-	if(header->path_len > 0 && header->destination_path != NULL) {
-	    position += text_len_name;
-		memcpy(position, &(header->path_len), sizeof(size_t));
-		position += sizeof(size_t);
-
-		memcpy(position, header->destination_path, text_len_path);
-	}
-
-    //Enviando el bloque...
-    send(socket, buffer, full_size, 0);
-
-    //liberamos el buffer temporal
+    int status = send_all(socket, buffer, full_size);
     free(buffer);
+    return status;
 }
 
 //-- RECIBIR LA ESTRUCTURA --
-FileHeader* recv_struct(int socket){
+// Helper para garantizar que TCP lea TODOS los bytes esperados
+static int recv_all(int socket, void *buf, size_t len) {
+    char *ptr = (char *)buf;
+    size_t total_recv = 0;
 
-	FileHeader* header = (FileHeader*)calloc(1, sizeof(FileHeader));
-	if(header == NULL) return NULL;
+    while (total_recv < len) {
+        ssize_t r = recv(socket, ptr + total_recv, len - total_recv, 0);
+        if (r <= 0) return -1; // Error o cliente desconectado
+        total_recv += (size_t)r;
+    }
+    return 0;
+}
 
-	ssize_t hr = recv(socket, &(header->transfer_status), sizeof(int32_t), 0);
-	if(hr <= 0){
-		free(header);
-		return NULL;
-	}
-	if(header->transfer_status != SUCCESS){
-		return header;
-	}
+// Helper de limpieza para evitar memory leaks si algo falla a mitad de camino
+static void free_header(FileHeader *header) {
+    if (header) {
+        free(header->filename);
+        free(header->destination_path);
+        free(header);
+    }
+}
 
-	recv(socket, &(header->operation), sizeof(int), 0);
-	recv(socket, &(header->directory), sizeof(unsigned), 0);
-	recv(socket, &(header->filesize), sizeof(uint64_t), 0);
+FileHeader* recv_struct(int socket) {
+    FileHeader *header = calloc(1, sizeof(FileHeader));
+    if (header == NULL) return NULL;
 
-    //En primer lugar, leemos los tamaños
-    recv(socket, &(header->file_len), sizeof(size_t), 0);
+    // 1. Leer estado de transferencia
+    if (recv_all(socket, &header->transfer_status, sizeof(int32_t)) < 0) {
+        free(header);
+        return NULL;
+    }
 
-    //Conocidos los tamños exactos, reservamos memoria para los textos.
-    header->filename = (char*)malloc(header->file_len);
-	recv(socket, header->filename, header->file_len, 0);
+    // Si el emisor reportó un error, no hay más payload que leer
+    if (header->transfer_status != SUCCESS) {
+        return header;
+    }
 
-    //Recibimos el texto.
-	if((header->directory.set)){
-		recv(socket, &(header->path_len), sizeof(size_t), 0);
+    // 2. Leer campos fijos con tipos de ancho exacto (idénticos a send_struct)
+    int32_t op = 0;
+    uint8_t has_dir = 0;
+    uint32_t name_len = 0;
 
-		header->destination_path = (char*)malloc(header->path_len);
-		recv(socket, header->destination_path, header->path_len, 0);
-	}
+    if (recv_all(socket, &op, sizeof(int32_t)) < 0 ||
+        recv_all(socket, &has_dir, sizeof(uint8_t)) < 0 ||
+        recv_all(socket, &header->filesize, sizeof(uint64_t)) < 0 ||
+        recv_all(socket, &name_len, sizeof(uint32_t)) < 0) {
+        free(header);
+        return NULL;
+    }
+
+    header->operation = (FileOption)op;
+    header->directory.set = has_dir ? 1 : 0;
+    header->file_len = name_len;
+
+    // 3. Validar longitud del filename antes de reservar memoria
+    if (name_len == 0 || name_len > MAX_STR_LEN) {
+        free(header);
+        return NULL;
+    }
+
+    header->filename = malloc(name_len);
+    if (header->filename == NULL ||
+        recv_all(socket, header->filename, name_len) < 0) {
+        free_header(header);
+        return NULL;
+    }
+    header->filename[name_len - 1] = '\0'; // Garantizar fin de cadena seguro
+
+    // 4. Leer directorio destino opcional si has_dir está activo
+    if (header->directory.set) {
+        uint32_t path_len = 0;
+        if (recv_all(socket, &path_len, sizeof(uint32_t)) < 0 ||
+            path_len == 0 || path_len > MAX_STR_LEN) {
+            free_header(header);
+            return NULL;
+        }
+
+        header->path_len = path_len;
+        header->destination_path = malloc(path_len);
+        if (header->destination_path == NULL ||
+            recv_all(socket, header->destination_path, path_len) < 0) {
+            free_header(header);
+            return NULL;
+        }
+        header->destination_path[path_len - 1] = '\0';
+    }
 
     return header;
 }
-
