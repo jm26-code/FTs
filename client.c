@@ -30,6 +30,7 @@ int client(int arg_num, char** args){
 	//Si no hay conexion, returnar el error al main program.
 	if(sockfd < 0){
 		status = sockfd;
+		printf("Fatal: %s\n", errMessage(status));
 		return status;
 	}
         
@@ -39,6 +40,7 @@ int client(int arg_num, char** args){
 	FileHeader* header = (FileHeader*)calloc(1, sizeof(FileHeader));
 	if(header == NULL) {
 		status = MEMORY_ERROR;
+		printf("Fatal: %s\n", errMessage(status));
 		goto cleanup;
 	}
 
@@ -62,7 +64,7 @@ int client(int arg_num, char** args){
 
 	switch (header->operation){
 
-		case DOWNLOAD:  printf("Descargando el archivo %s...\n", header->filename);
+		case DOWNLOAD:  printf("Procesando descarga del archivo %s...\n", header->filename);
 			    status = download(sockfd, header);
 			    break;
 		case UPLOAD: printf("Subiendo el archivo  %s al servidor..\n", header->filename);

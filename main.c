@@ -24,8 +24,8 @@ int main(int argc, char** argv){
 	}
 	else if(cfg.mode == CLIENT_MODE){
 		//Iniciar cliente
+		printf("Modo cliente corriendo...\n");
 		status = client(argc, argv);
-		printf("Fatal: %s\n", errMessage(status));
 		return status;
 	}
 
