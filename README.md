@@ -90,6 +90,10 @@ Descargar un archivo desde el servidor:
 Versión funcional estable en redes locales. Próximas mejoras planificadas:
 * Configuración dinámica de puerto y número máximo de hilos mediante argumentos.
 * Implementación de cifrado en tránsito (TLS/OpenSSL).
+
+https://github.com/user-attachments/assets/bb7471fc-0de2-4bd2-b572-08ea95cb07d9
+
+
 * Soporte para transferencia recursiva de directorios.
 
 
