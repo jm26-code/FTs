@@ -47,7 +47,8 @@ int server(void){
         //Aceptar conecciones...	 
 		int *client_fd = (int*)malloc(sizeof(int)); 
 		if(client_fd == NULL){
-			perror("malloc");
+			status = MEMORY_ERROR;
+			printf("Fatal: %s\n", errMessage(status));
 			continue;
 		}
 
